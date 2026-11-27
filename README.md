@@ -205,6 +205,8 @@ The dashboard determines whether the ESP32 is active by checking both the ThingS
   <img src="docs/webapp/dashboard.png" alt="ATMOS Web Dashboard" width="700" />
 </p>
 
+> Frontend designed and built by [@oyon8](https://github.com/oyon8) — see the [ATMOS-Weather-Dashboard](https://github.com/oyon8/ATMOS-Weather-Dashboard) repository.
+
 The dashboard sections:
 
 - **Weather hero** — Large current-temperature display with weather condition, feels-like, wind, humidity, and precipitation.
@@ -534,6 +536,14 @@ These features are **not currently implemented** but are realistic next steps:
 ---
 
 ## Credits
+
+### Contributors
+
+| Contributor | Role | Repository |
+|-------------|------|------------|
+| [@oyon8](https://github.com/oyon8) | Web dashboard frontend design & development | [ATMOS-Weather-Dashboard](https://github.com/oyon8/ATMOS-Weather-Dashboard) |
+
+### Libraries & Services
 
 | Resource | Description |
 |----------|-------------|
