@@ -46,36 +46,55 @@ ATMOS is a complete IoT weather monitoring system built around the **ESP32 DevKi
 
 The editable Mermaid source is available at [`docs/project-architecture.mmd`](docs/project-architecture.mmd).
 
-```
-                    ┌─────────────────────────────────────────────────────┐
-                    │                 ESP32 DevKit V1                     │
-                    │                                                     │
-   ┌──────────┐    │  ┌──────────┐  ┌───────────┐  ┌──────┐  ┌───────┐  │
-   │ BME280   │◄──►│  │  Wi-Fi   │  │ 0.96″     │  │ RGB  │  │Buzzer │  │
-   │ Temp     │I²C │  │ 802.11   │  │ OLED      │  │ LED  │  │       │  │
-   │ Humidity │    │  └────┬─────┘  │ 7 screens  │  └──────┘  └───────┘  │
-   │ Pressure │    │       │        └───────────┘               [BTN]    │
-   └──────────┘    └───────┼─────────────────────────────────────────────┘
-                           │
-              ┌────────────┼─────────────────┐
-              │            │                 │
-              ▼            ▼                 ▼
-     ┌────────────┐  ┌───────────┐  ┌──────────────┐
-     │ Open-Meteo │  │ Open-Meteo│  │  ThingSpeak   │
-     │ Weather    │  │ Air       │  │  Channel      │
-     │ API        │  │ Quality   │  │  3600030      │
-     └─────┬──────┘  └───────────┘  └───────┬──────┘
-           │              ▲                  │
-           │   (independent fetch)           │
-           ▼                                 ▼
-     ┌───────────────────────────────────────────────┐
-     │        Vercel Web Dashboard                    │
-     │        atmos-azure-three.vercel.app            │
-     │                                                │
-     │  Weather + Forecast ◄── Open-Meteo             │
-     │  Indoor Sensors     ◄── ThingSpeak             │
-     │  Device Status      ◄── Data freshness check   │
-     └───────────────────────────────────────────────┘
+```mermaid
+%%{ init: { 'theme': 'base', 'themeVariables': { 'primaryColor': '#1a2f4e', 'primaryTextColor': '#e8edf5', 'primaryBorderColor': '#3a6ea5', 'lineColor': '#5a9fd4', 'secondaryColor': '#0f1b2d', 'tertiaryColor': '#162a46', 'fontSize': '14px' } } }%%
+
+flowchart TD
+    subgraph ESP["ESP32 DevKit V1"]
+        MCU["ESP32 Microcontroller"]
+    end
+
+    subgraph SENSORS["Onboard Hardware"]
+        BME["BME280\nTemp · Humidity · Pressure"]
+        OLED["0.96″ SSD1306 OLED\n128×64 · 7 Screens"]
+        LED["RGB LED\nTemperature Indicator"]
+        BUZ["Passive Buzzer\nHeat Alert"]
+        BTN["Push Button\nScreen Navigation"]
+    end
+
+    subgraph CLOUD["Cloud Services"]
+        TS["ThingSpeak\nChannel 3600030\nField 1: Temp\nField 2: Humidity\nField 3: Pressure"]
+    end
+
+    subgraph API["Open-Meteo APIs"]
+        OW["Weather API\nCurrent · Forecast"]
+        OA["Air Quality API\nAQI · PM2.5 · PM10 · Ozone"]
+    end
+
+    subgraph WEB["Vercel Web Dashboard"]
+        DASH["ATMOS Dashboard\natmos-azure-three.vercel.app"]
+    end
+
+    subgraph NTP["Time Services"]
+        CLOCK["NTP Servers\npool.ntp.org\ntime.google.com"]
+    end
+
+    %% ESP32 ↔ Hardware
+    BME -- "I²C · SDA/SCL" --> MCU
+    MCU -- "I²C · 0x3C" --> OLED
+    MCU -- "GPIO 25/26/27" --> LED
+    MCU -- "PWM · GPIO 18" --> BUZ
+    BTN -- "GPIO 19 · INPUT_PULLUP" --> MCU
+
+    %% ESP32 → Cloud
+    MCU -- "HTTPS POST\nevery 16 s" --> TS
+    OW -- "HTTPS GET\nevery 15 min" --> MCU
+    OA -- "HTTPS GET\nevery 15 min" --> MCU
+    CLOCK -- "NTP sync" --> MCU
+
+    %% Web Dashboard
+    TS -- "HTTPS GET\nlatest feed\nevery 15 s" --> DASH
+    OW -- "HTTPS GET\ncurrent + 5-day\nevery 2.5 min" --> DASH
 ```
 
 **Data flow summary:**
