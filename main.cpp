@@ -155,13 +155,18 @@ String lastAirError = "";
 #define BUZZER_CHANNEL 0
 #define BUZZER_FREQUENCY 2200
 #define BUZZER_RESOLUTION 8
+#define BUZZER_SOFT_DUTY 50
+#define BUTTON_TONE_FREQ 1800
 
 bool buzzerBeeping = false;
+bool buttonToneActive = false;
 bool hotActive = false;
 unsigned long buzzerStart = 0;
+unsigned long buttonToneStart = 0;
 unsigned long lastBeepTime = 0;
 const unsigned long BEEP_DURATION = 180;
 const unsigned long BEEP_INTERVAL = 700;
+const unsigned long BUTTON_TONE_DURATION = 35;
 
 // Forward declarations
 void calculateWeatherAlert(JsonDocument &doc);
@@ -913,6 +918,36 @@ void updateLED() {
 // 20. BUZZER CONTROL
 // =====================================================
 
+void playTone(uint32_t freq, uint8_t duty) {
+  if (freq == 0 || duty == 0) {
+    ledcWriteTone(BUZZER_CHANNEL, 0);
+    return;
+  }
+  ledcWriteTone(BUZZER_CHANNEL, freq);
+  ledcWrite(BUZZER_CHANNEL, duty);
+}
+
+void playStartupChime() {
+  const uint32_t notes[] = {1047, 1319, 1568}; // C6, E6, G6
+  for (uint8_t i = 0; i < 3; i++) {
+    playTone(notes[i], BUZZER_SOFT_DUTY);
+    delay(80);
+    playTone(0, 0);
+    if (i < 2) {
+      delay(20);
+    }
+  }
+}
+
+void playButtonTone() {
+  if (buzzerBeeping)
+    return;
+
+  playTone(BUTTON_TONE_FREQ, BUZZER_SOFT_DUTY);
+  buttonToneActive = true;
+  buttonToneStart = millis();
+}
+
 void startBeep() {
 
   if (buzzerBeeping)
@@ -923,6 +958,7 @@ void startBeep() {
   ledcWriteTone(BUZZER_CHANNEL, BUZZER_FREQUENCY);
 
   buzzerBeeping = true;
+  buttonToneActive = false;
   buzzerStart = millis();
 
   Serial.println("HOT ROOM: Buzzer beep!");
@@ -931,6 +967,15 @@ void startBeep() {
 void updateBuzzer() {
 
   unsigned long now = millis();
+
+  if (buttonToneActive) {
+    if (now - buttonToneStart >= BUTTON_TONE_DURATION) {
+      playTone(0, 0);
+      buttonToneActive = false;
+    } else {
+      return;
+    }
+  }
 
   // Stop immediately whenever sensor is invalid or temp is below 30 C
   if (!validNumber(roomTemp) || roomTemp < HOT_TEMP) {
@@ -987,6 +1032,7 @@ void updateButton() {
 
         updateDisplay();
         lastDisplayUpdate = millis();
+        playButtonTone();
 
         Serial.print("Screen: ");
         Serial.println(currentScreen + 1);
